@@ -1,5 +1,6 @@
 import math
 import random
+import itertools
 
 UP = 0
 DOWN = 1
@@ -10,16 +11,34 @@ def cooling_velocity(T, t):
     return T
     
     
-def value(state):
+"""def evaluate(state):
     value = 0
     for column in range(len(state)):
         row = state[column]
-        for j in range(len(state) - 1):
-            if column+j < len(state):
-                if state[column + j] == row: #same row
-                    value += 1
-                if abs(row - state[column + j]) == j: #same diagonal
-                       value += 1
+        for j in range(column+1, len(state)):
+            if row == state[j]: #check row
+                value += 1
+            elif abs(row - state[j]) == (j-column): #check diagonal, only if not in the same row
+                value += 1
+    return value"""
+
+def evaluate_2(state):
+    value = 0
+    same_row = {} #same value in the list
+    same_diagonal_down = {} #increasing row and column by the same amount
+    same_diagonal_up = {} #decreasing row and column by the same amount
+    for col in range(len(state)):
+        row = state[col]
+        same_row[row] = same_row.get(row, 0) + 1
+        same_diagonal_down[row+col] = same_diagonal_down.get(row+col, 0) + 1
+        same_diagonal_up[row-col] = same_diagonal_up.get(row-col, 0) + 1
+    for val in itertools.chain(same_row.values(), same_diagonal_down.values(), same_diagonal_up.values()):
+        value += (val * (val-1)) // 2 #summing every conflicting queen on each row
+        #formula : (k*(k-1)//2)
+        #the numerator finds each queen attacking every other queen, excluding itself
+        #the denominator eliminates the repetitions
+        #this is basically finding every combination of 2 elements in a group 
+        #of k elements without repetition 
     return value
         
 
@@ -59,9 +78,9 @@ def generate_all_successors(state):
         
     
 def simulated_annealing(n, k): #k = iterations
-    state = generate_random_state(n) #random initial configuration
+    state = generate_random_state(n) #initial configuration
     T = 10.0 #to put a 90% chance on accepting a bad move initially    
-    current_state = state
+    current_state = state.copy()
     
     for t in range(k):
         T = cooling_velocity(T, t)
@@ -70,45 +89,38 @@ def simulated_annealing(n, k): #k = iterations
             return current_state
         
         next_state = generate_random_successor(current_state)
-        delta_e = value(current_state) - value(next_state)
+        delta_e = evaluate_2(current_state) - evaluate_2(next_state)   
         
         if delta_e > 0:
-            current_state = next_state
+            current_state = next_state.copy()
         else:
             probability = math.exp(delta_e / T)
             if random.uniform(0.0, 1.0) <= probability:
-                current_state = next_state
-                
-    return current_state
-        
+                current_state = next_state.copy()
+    return current_state, evaluate_2(current_state)
+       
+
+    
 
 def local_beam_search(n, k): #k = number of states
-    states = [] #random initial configurations
-    for j in range(k):
+    states = [] #initial configurations
+    for i in range(k):
         states.append(generate_random_state(n))
-    i=0 
-    while i<k:
+
+    for i in range(k):
+        value = -1
         successors = []
         for state in states:
-            successors += (generate_all_successors(state))
-            
+            successors.extend(generate_all_successors(state))
+        
+        evaluated_successors = []
         for successor in successors:
-            m = 0
-            min_value = value(states[m])
-            
-            for s in range(len(states)):
-                if value(states[s]) < min_value:
-                    m = s
-                    min_value = value(states[m])
-                
-            if value(successor) < min_value:
-                states[m] = successor
-                    
-            if value(successor) == 0:
-                return successor
-        i += 1
+            value = evaluate_2(successor)
+            if value == 0:
+                return successor, value
+            evaluated_successors.append((value, successor))
+        
+        evaluated_successors.sort(key=lambda iterable: iterable[0])
+        states = [successor[1] for successor in evaluated_successors[:k]]               
     best = states[0]
-    for state in states:
-        if value(state) < value(best):
-            best = state
-    return best
+    return best, evaluate_2(best)
