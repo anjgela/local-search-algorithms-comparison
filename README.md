@@ -11,7 +11,7 @@ Source files:
 Contains the implementation of:
     - simulated_annealing(n, k)
     - local_beam_search(n, k)
-    - help methods
+    - helper methods
 
 - main.py
 Executes experimental runs for different values of n and k, keeping track of the result during the multiple repetitions of each experiment.
