@@ -1,7 +1,6 @@
 import statistics
-import algorithms
 import matplotlib.pyplot as plt
-import time
+import algorithms
 
 # data = [alg, n, k, mean, std_dev]
 MIN_POWER = 6
@@ -13,8 +12,8 @@ msg = input('insert number of executions or type "skip" to set it to 50 >> ')
 if msg.lower() != 'skip':
         EXECUTIONS = int(msg)
 
-data = []
-start_time = time.perf_counter()
+data = [] #[alg, n, k, mean, std_dev]
+
 
 for n_power in range(MIN_POWER,MAX_N_POWER):
     n = 2 ** n_power
@@ -36,10 +35,6 @@ for n_power in range(MIN_POWER,MAX_N_POWER):
         data.append(["l_b_s", n, k, 
                      round(statistics.mean(l_b_s_values), 3), 
                     round(statistics.stdev(l_b_s_values), 3)])
-        
-end_time = time.perf_counter()
-time = end_time - start_time        
-print(f"time:  {end_time-start_time}") 
 
 columns = ("algorithm", "n", "k", "mean", "st_dev")
 fig, ax = plt.subplots()

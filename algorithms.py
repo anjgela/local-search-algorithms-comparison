@@ -2,27 +2,17 @@ import math
 import random
 import itertools
 
+T_0 = 10.00 #to put a 90% chance on accepting a bad move initially 
+
 UP = 0
 DOWN = 1
 
-def cooling_velocity(T, t):
+def cooling_velocity(t):
     alfa = 2.0 #so that ln(alfa+t)!=0 when t=1
-    T = T / math.log(t + alfa)
+    T = T_0 / math.log(t + alfa)
     return T
-    
-    
-"""def evaluate(state):
-    value = 0
-    for column in range(len(state)):
-        row = state[column]
-        for j in range(column+1, len(state)):
-            if row == state[j]: #check row
-                value += 1
-            elif abs(row - state[j]) == (j-column): #check diagonal, only if not in the same row
-                value += 1
-    return value"""
 
-def evaluate_2(state):
+def evaluate(state):
     value = 0
     same_row = {} #same value in the list
     same_diagonal_down = {} #increasing row and column by the same amount
@@ -78,18 +68,17 @@ def generate_all_successors(state):
         
     
 def simulated_annealing(n, k): #k = iterations
-    state = generate_random_state(n) #initial configuration
-    T = 10.0 #to put a 90% chance on accepting a bad move initially    
+    state = generate_random_state(n) #initial configuration  
     current_state = state.copy()
     
     for t in range(k):
-        T = cooling_velocity(T, t)
+        T = cooling_velocity(t)
         
         if T==0:
             return current_state
         
         next_state = generate_random_successor(current_state)
-        delta_e = evaluate_2(current_state) - evaluate_2(next_state)   
+        delta_e = evaluate(current_state) - evaluate(next_state)  
         
         if delta_e > 0:
             current_state = next_state.copy()
@@ -97,7 +86,7 @@ def simulated_annealing(n, k): #k = iterations
             probability = math.exp(delta_e / T)
             if random.uniform(0.0, 1.0) <= probability:
                 current_state = next_state.copy()
-    return current_state, evaluate_2(current_state)
+    return current_state, evaluate(current_state)
        
 
     
@@ -115,7 +104,7 @@ def local_beam_search(n, k): #k = number of states
         
         evaluated_successors = []
         for successor in successors:
-            value = evaluate_2(successor)
+            value = evaluate(successor)
             if value == 0:
                 return successor, value
             evaluated_successors.append((value, successor))
@@ -123,4 +112,4 @@ def local_beam_search(n, k): #k = number of states
         evaluated_successors.sort(key=lambda iterable: iterable[0])
         states = [successor[1] for successor in evaluated_successors[:k]]               
     best = states[0]
-    return best, evaluate_2(best)
+    return best, evaluate(best)
